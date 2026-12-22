@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import CameraBox from './CameraBox';
-import { MapPin, RefreshCw, History } from 'lucide-react';
+import { MapPin, RefreshCw, History, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 const el = React.createElement;
 
@@ -15,7 +15,7 @@ function getDistanceMeters(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export default function ClockTab({ profile }) {
+export default function ClockTab({ profile, onPunchComplete }) {
   const [now, setNow] = useState(new Date());
   const [coords, setCoords] = useState(null);
   const [gpsError, setGpsError] = useState('');
@@ -49,7 +49,7 @@ export default function ClockTab({ profile }) {
     setGpsError('');
     navigator.geolocation.getCurrentPosition(
       function (pos) { setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
-      function () { setGpsError('Please enable GPS location permissions.'); },
+      function () { setGpsError('GPS Signal Lost — Enable Location'); },
       { enableHighAccuracy: true }
     );
   }
@@ -72,21 +72,22 @@ export default function ClockTab({ profile }) {
   const withinFence = distance !== null && activeSite && distance <= activeSite.radius_meters;
   const todayStr = now.toDateString();
   const todayLog = openLog || myLogs.find(function (l) { return new Date(l.clock_in).toDateString() === todayStr; });
+  const finishedToday = Boolean(todayLog && todayLog.clock_out && !openLog);
   const fmt = function (iso) { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
 
-  let statusBadge = el('div', { className: 'mt-2.5 inline-block bg-slate-100 text-slate-600 text-[11px] font-semibold px-3 py-1 rounded-full' }, 'Not clocked in yet today');
+  let statusBadge = el('div', { className: 'mt-3 inline-block bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-bold px-3.5 py-1 rounded-full' }, '⚪ READY TO DEPLOY (NOT CLOCKED IN)');
   if (todayLog && !todayLog.clock_out) {
-    statusBadge = el('div', { className: 'mt-2.5 inline-block bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold px-3 py-1 rounded-full' },
-      `Clocked in today at ${fmt(todayLog.clock_in)} • Not clocked out yet`
+    statusBadge = el('div', { className: 'mt-3 inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold px-3.5 py-1 rounded-full animate-pulse' },
+      `🟢 ON DUTY SINCE ${fmt(todayLog.clock_in)} • AWAITING CLOCK OUT`
     );
-  } else if (todayLog && todayLog.clock_out) {
-    statusBadge = el('div', { className: 'mt-2.5 inline-block bg-blue-50 text-blue-700 border border-blue-200/70 text-[11px] font-semibold px-3 py-1 rounded-full' },
-      `Clocked in ${fmt(todayLog.clock_in)} • Clocked out today at ${fmt(todayLog.clock_out)}`
+  } else if (finishedToday) {
+    statusBadge = el('div', { className: 'mt-3 inline-block bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[11px] font-bold px-3.5 py-1 rounded-full' },
+      `🏁 SHIFT COMPLETE (${fmt(todayLog.clock_in)} – ${fmt(todayLog.clock_out)})`
     );
   }
 
   async function handlePunch() {
-    if (!withinFence || !selfieBlob || !activeSite) return;
+    if (!withinFence || !selfieBlob || !activeSite || finishedToday) return;
     setSubmitting(true);
     const fileName = `${profile.id}/${Date.now()}.jpg`;
     await supabase.storage.from('selfies').upload(fileName, selfieBlob);
@@ -121,46 +122,54 @@ export default function ClockTab({ profile }) {
     setSelfieBlob(null);
     setSelfiePreview('');
     await loadData();
+    if (onPunchComplete) onPunchComplete();
     setSubmitting(false);
   }
 
   return el('div', { className: 'space-y-4' },
-    el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
-      el('div', { className: 'text-3xl font-mono font-bold text-slate-900' }, now.toLocaleTimeString('en-SG')),
-      el('div', { className: 'text-xs text-slate-500 mt-1' }, `${now.toDateString()} • Shift ${profile.shift_start.slice(0, 5)} – ${profile.shift_end.slice(0, 5)}`),
+    el('div', { className: 'bg-slate-900 p-5 rounded-3xl border border-slate-800 text-center shadow-lg' },
+      el('div', { className: 'text-[10px] font-black tracking-widest uppercase text-cyan-400 mb-1' }, 'DAILY SHIFT QUEST • +150 XP'),
+      el('div', { className: 'text-3xl font-mono font-black text-white tracking-wider' }, now.toLocaleTimeString('en-SG')),
+      el('div', { className: 'text-xs text-slate-400 mt-1' }, `${now.toDateString()} • Window ${profile.shift_start.slice(0, 5)} – ${profile.shift_end.slice(0, 5)}`),
       statusBadge
     ),
-    el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-2' },
+    el('div', { className: 'bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-2.5' },
       el('div', { className: 'flex justify-between items-center' },
-        el('span', { className: 'text-xs font-semibold text-slate-600 flex items-center gap-1.5' }, el(MapPin, { size: 15, className: 'text-blue-600' }), ' GPS Geofence Check'),
-        el('button', { type: 'button', onClick: refreshGps, className: 'text-xs text-blue-600 font-semibold flex items-center gap-1' }, el(RefreshCw, { size: 12 }), ' Refresh')
+        el('span', { className: 'text-xs font-bold text-slate-300 flex items-center gap-1.5' }, el(MapPin, { size: 15, className: 'text-cyan-400' }), ' GEOFENCE RADAR'),
+        el('button', { type: 'button', onClick: refreshGps, className: 'text-xs text-cyan-400 font-bold flex items-center gap-1' }, el(RefreshCw, { size: 12 }), ' SCAN')
       ),
-      gpsError && el('p', { className: 'text-xs text-rose-600' }, gpsError),
+      gpsError && el('p', { className: 'text-xs text-rose-400' }, gpsError),
       activeSite && !gpsError && el('div', {
-        className: `text-xs p-3 rounded-xl flex items-center justify-between ${withinFence ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`
+        className: `text-xs p-3 rounded-xl flex items-center justify-between border ${withinFence ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300' : 'bg-amber-500/10 border-amber-500/40 text-amber-300'}`
       },
-        el('span', null, distance !== null ? `${distance}m from ${activeSite.name}` : 'Locating GPS...'),
-        el('span', { className: 'font-bold' }, withinFence ? `Within ${activeSite.radius_meters}m` : `Must be ≤ ${activeSite.radius_meters}m`)
+        el('span', null, distance !== null ? `${distance}m from ${activeSite.name}` : 'Acquiring Lock...'),
+        el('span', { className: 'font-black' }, withinFence ? `IN ZONE (≤${activeSite.radius_meters}m)` : `OUT OF ZONE (>${activeSite.radius_meters}m)`)
       )
     ),
-    el(CameraBox, { preview: selfiePreview, employeeName: profile.full_name, siteName: activeSite?.name, onCapture: function (b, u) { setSelfieBlob(b); setSelfiePreview(u); } }),
-    el('button', {
+    finishedToday
+      ? el('div', { className: 'bg-slate-900 border border-cyan-500/30 p-5 rounded-2xl text-center space-y-1.5' },
+          el('div', { className: 'flex justify-center text-cyan-400' }, el(CheckCircle2, { size: 28 })),
+          el('div', { className: 'font-black text-sm text-white' }, 'DAILY SHIFT COMPLETED'),
+          el('p', { className: 'text-xs text-slate-400' }, 'You have already clocked in and out today. Double clock-in is locked until tomorrow.')
+        )
+      : el(CameraBox, { preview: selfiePreview, employeeName: profile.full_name, siteName: activeSite?.name, onCapture: function (b, u) { setSelfieBlob(b); setSelfiePreview(u); } }),
+    !finishedToday && el('button', {
       disabled: !withinFence || !selfieBlob || submitting,
       onClick: handlePunch,
-      className: `w-full py-3.5 rounded-2xl font-bold text-white text-sm shadow-md ${openLog ? 'bg-rose-600' : 'bg-emerald-600'} disabled:opacity-40`
-    }, submitting ? 'Saving Record...' : openLog ? 'Clock Out Now' : 'Clock In Now'),
-    el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-2' },
-      el('h3', { className: 'font-bold text-xs text-slate-700 flex items-center gap-1.5' }, el(History, { size: 14, className: 'text-blue-600' }), ' My Recent Shifts'),
-      el('div', { className: 'divide-y divide-slate-100 text-xs' },
+      className: `w-full py-4 rounded-2xl font-black text-slate-950 text-sm tracking-wide shadow-lg transition ${openLog ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white' : 'bg-gradient-to-r from-emerald-400 to-cyan-400'} disabled:opacity-30`
+    }, submitting ? 'TRANSMITTING...' : openLog ? 'COMPLETE SHIFT (CLOCK OUT)' : 'START SHIFT (CLOCK IN)'),
+    el('div', { className: 'bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-2' },
+      el('h3', { className: 'font-bold text-xs text-slate-300 flex items-center gap-1.5 uppercase tracking-wider' }, el(History, { size: 14, className: 'text-cyan-400' }), ' Mission Log'),
+      el('div', { className: 'divide-y divide-slate-800 text-xs' },
         myLogs.map(function (log) {
-          return el('div', { key: log.id, className: 'py-2 flex justify-between items-center' },
+          return el('div', { key: log.id, className: 'py-2.5 flex justify-between items-center' },
             el('div', null,
-              el('div', { className: 'font-semibold text-slate-800' }, new Date(log.clock_in).toLocaleDateString('en-SG'), ' • ', log.status),
-              el('div', { className: 'text-slate-400 text-[11px]' }, `${fmt(log.clock_in)} – ${log.clock_out ? fmt(log.clock_out) : 'Active'}`)
+              el('div', { className: 'font-bold text-slate-200' }, new Date(log.clock_in).toLocaleDateString('en-SG'), ' • ', log.status),
+              el('div', { className: 'text-slate-500 text-[11px]' }, `${fmt(log.clock_in)} – ${log.clock_out ? fmt(log.clock_out) : 'Active'}`)
             ),
             el('div', { className: 'text-right font-mono' },
-              el('span', { className: 'font-semibold' }, `${log.regular_hours}h`),
-              log.ot_hours > 0 && el('span', { className: `ml-1.5 font-bold ${log.ot_status === 'Approved' ? 'text-emerald-600' : log.ot_status === 'Rejected' ? 'text-rose-500 line-through' : 'text-amber-600'}` },
+              el('span', { className: 'font-bold text-slate-200' }, `${log.regular_hours}h`),
+              log.ot_hours > 0 && el('span', { className: `ml-1.5 font-bold ${log.ot_status === 'Approved' ? 'text-emerald-400' : log.ot_status === 'Rejected' ? 'text-rose-400 line-through' : 'text-amber-400'}` },
                 `+${log.ot_hours}h (${log.ot_status})`
               )
             )
