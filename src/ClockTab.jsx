@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import CameraBox from './CameraBox';
-import { MapPin, RefreshCw, History, CheckCircle2 } from 'lucide-react';
+import MyShiftsCard from './MyShiftsCard';
+import { MapPin, RefreshCw, CheckCircle2 } from 'lucide-react';
 
 const el = React.createElement;
 
@@ -94,13 +95,21 @@ export default function ClockTab({ profile, onPunchComplete }) {
     const { data: { publicUrl } } = supabase.storage.from('selfies').getPublicUrl(fileName);
 
     if (!openLog) {
+      const punchTime = new Date();
       const [sh, sm] = profile.shift_start.split(':').map(Number);
-      const shiftStartToday = new Date();
-      shiftStartToday.setHours(sh, sm + profile.grace_minutes, 0, 0);
+      const earliestAllowed = new Date();
+      earliestAllowed.setHours(sh - 2, sm, 0, 0);
+      const lateCutoff = new Date();
+      lateCutoff.setHours(sh, sm + profile.grace_minutes, 0, 0);
+
+      let arrivalStatus = 'On Time';
+      if (punchTime < earliestAllowed) arrivalStatus = 'Off-Shift';
+      else if (punchTime > lateCutoff) arrivalStatus = 'Late';
+
       await supabase.from('attendance_logs').insert({
         user_id: profile.id, site_id: activeSite.id,
         in_lat: coords.lat, in_lng: coords.lng, in_selfie_url: publicUrl,
-        status: new Date() > shiftStartToday ? 'Late' : 'On Time'
+        status: arrivalStatus
       });
     } else {
       const inTime = new Date(openLog.clock_in);
@@ -158,24 +167,6 @@ export default function ClockTab({ profile, onPunchComplete }) {
       onClick: handlePunch,
       className: `w-full py-4 rounded-2xl font-black text-slate-950 text-sm tracking-wide shadow-lg transition ${openLog ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white' : 'bg-gradient-to-r from-emerald-400 to-cyan-400'} disabled:opacity-30`
     }, submitting ? 'TRANSMITTING...' : openLog ? 'COMPLETE SHIFT (CLOCK OUT)' : 'START SHIFT (CLOCK IN)'),
-    el('div', { className: 'bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-2' },
-      el('h3', { className: 'font-bold text-xs text-slate-300 flex items-center gap-1.5' }, el(History, { size: 14, className: 'text-cyan-400' }), ' My Recent Shifts'),
-      el('div', { className: 'divide-y divide-slate-800 text-xs' },
-        myLogs.map(function (log) {
-          return el('div', { key: log.id, className: 'py-2.5 flex justify-between items-center' },
-            el('div', null,
-              el('div', { className: 'font-bold text-slate-200' }, new Date(log.clock_in).toLocaleDateString('en-SG'), ' • ', log.status),
-              el('div', { className: 'text-slate-500 text-[11px]' }, `${fmt(log.clock_in)} – ${log.clock_out ? fmt(log.clock_out) : 'Active'}`)
-            ),
-            el('div', { className: 'text-right font-mono' },
-              el('span', { className: 'font-bold text-slate-200' }, `${log.regular_hours}h`),
-              log.ot_hours > 0 && el('span', { className: `ml-1.5 font-bold ${log.ot_status === 'Approved' ? 'text-emerald-400' : log.ot_status === 'Rejected' ? 'text-rose-400 line-through' : 'text-amber-400'}` },
-                `+${log.ot_hours}h (${log.ot_status})`
-              )
-            )
-          );
-        })
-      )
-    )
+    el(MyShiftsCard, { logs: myLogs })
   );
 }
