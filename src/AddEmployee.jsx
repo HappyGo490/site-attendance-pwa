@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { supabase } from './supabase';
 import { UserPlus } from 'lucide-react';
 
 const el = React.createElement;
@@ -21,13 +22,23 @@ export default function AddEmployee({ sites, onCreated }) {
     const authEmail = clean.includes('@') ? clean : `${clean}@sitecheck.local`;
 
     const { data, error } = await tempAuth.auth.signUp({
-      email: authEmail, password: form.password,
-      options: { data: { full_name: form.full_name, role: form.role } }
+      email: authEmail,
+      password: form.password,
+      options: { data: { full_name: form.full_name } }
     });
 
-    if (error) { alert(error.message); setSaving(false); return; }
-    if (data?.user && form.site_id) {
-      await tempAuth.from('profiles').update({ assigned_site_id: form.site_id }).eq('id', data.user.id);
+    if (error) {
+      alert(error.message);
+      setSaving(false);
+      return;
+    }
+
+    if (data?.user) {
+      // Use logged-in Admin session to set site & supervisor role safely
+      await supabase.from('profiles').update({
+        assigned_site_id: form.site_id || null,
+        role: form.role === 'supervisor' ? 'supervisor' : 'employee'
+      }).eq('id', data.user.id);
     }
 
     setForm({ full_name: '', username: '', password: '', role: 'employee', site_id: '' });
@@ -67,8 +78,7 @@ export default function AddEmployee({ sites, onCreated }) {
         className: 'bg-slate-900 border border-slate-800 text-slate-200 rounded-lg p-2'
       },
         el('option', { value: 'employee' }, 'Role: Employee'),
-        el('option', { value: 'supervisor' }, 'Role: Supervisor'),
-        el('option', { value: 'admin' }, 'Role: Admin')
+        el('option', { value: 'supervisor' }, 'Role: Supervisor')
       ),
       el('button', {
         type: 'submit', disabled: saving,
