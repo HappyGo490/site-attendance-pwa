@@ -70,6 +70,20 @@ export default function ClockTab({ profile }) {
   }
 
   const withinFence = distance !== null && activeSite && distance <= activeSite.radius_meters;
+  const todayStr = now.toDateString();
+  const todayLog = openLog || myLogs.find(function (l) { return new Date(l.clock_in).toDateString() === todayStr; });
+  const fmt = function (iso) { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+
+  let statusBadge = el('div', { className: 'mt-2.5 inline-block bg-slate-100 text-slate-600 text-[11px] font-semibold px-3 py-1 rounded-full' }, 'Not clocked in yet today');
+  if (todayLog && !todayLog.clock_out) {
+    statusBadge = el('div', { className: 'mt-2.5 inline-block bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold px-3 py-1 rounded-full' },
+      `Clocked in today at ${fmt(todayLog.clock_in)} • Not clocked out yet`
+    );
+  } else if (todayLog && todayLog.clock_out) {
+    statusBadge = el('div', { className: 'mt-2.5 inline-block bg-blue-50 text-blue-700 border border-blue-200/70 text-[11px] font-semibold px-3 py-1 rounded-full' },
+      `Clocked in ${fmt(todayLog.clock_in)} • Clocked out today at ${fmt(todayLog.clock_out)}`
+    );
+  }
 
   async function handlePunch() {
     if (!withinFence || !selfieBlob || !activeSite) return;
@@ -114,9 +128,7 @@ export default function ClockTab({ profile }) {
     el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
       el('div', { className: 'text-3xl font-mono font-bold text-slate-900' }, now.toLocaleTimeString('en-SG')),
       el('div', { className: 'text-xs text-slate-500 mt-1' }, `${now.toDateString()} • Shift ${profile.shift_start.slice(0, 5)} – ${profile.shift_end.slice(0, 5)}`),
-      openLog && el('div', { className: 'mt-2 inline-block bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-3 py-1 rounded-full' },
-        `Clocked in at ${new Date(openLog.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-      )
+      statusBadge
     ),
     el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-2' },
       el('div', { className: 'flex justify-between items-center' },
@@ -144,7 +156,7 @@ export default function ClockTab({ profile }) {
           return el('div', { key: log.id, className: 'py-2 flex justify-between items-center' },
             el('div', null,
               el('div', { className: 'font-semibold text-slate-800' }, new Date(log.clock_in).toLocaleDateString('en-SG'), ' • ', log.status),
-              el('div', { className: 'text-slate-400 text-[11px]' }, `${new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – ${log.clock_out ? new Date(log.clock_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Active'}`)
+              el('div', { className: 'text-slate-400 text-[11px]' }, `${fmt(log.clock_in)} – ${log.clock_out ? fmt(log.clock_out) : 'Active'}`)
             ),
             el('div', { className: 'text-right font-mono' },
               el('span', { className: 'font-semibold' }, `${log.regular_hours}h`),
