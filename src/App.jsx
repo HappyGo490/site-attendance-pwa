@@ -35,7 +35,7 @@ export default function App() {
     setProfileError('');
     const { data, error } = await supabase.from('profiles').select('*, sites(*)').eq('id', userId).maybeSingle();
     if (error) setProfileError(error.message);
-    else if (!data) setProfileError('Profile not found. Contact Admin.');
+    else if (!data) setProfileError('Profile not found. Please contact Admin.');
     else {
       setProfile(data);
       loadXp(userId);
@@ -66,7 +66,7 @@ export default function App() {
     const clean = loginId.trim().toLowerCase();
     const authEmail = clean.includes('@') ? clean : `${clean}@sitecheck.local`;
     const { error } = await supabase.auth.signInWithPassword({ email: authEmail, password });
-    if (error) setAuthError('Invalid username or password.');
+    if (error) setAuthError('Invalid username/email or password.');
   }
 
   if (!session) {
@@ -75,27 +75,27 @@ export default function App() {
         el('div', { className: 'flex justify-center' },
           el('div', { className: 'bg-cyan-500/10 border border-cyan-400/40 p-3 rounded-2xl text-cyan-400' }, el(Zap, { size: 28 }))
         ),
-        el('h1', { className: 'text-xl font-black tracking-wide text-center text-white' }, 'SITECHECK OPS'),
-        el('p', { className: 'text-xs text-slate-400 text-center' }, 'Enter Operator Credentials to Begin Shift'),
+        el('h1', { className: 'text-xl font-bold text-center text-white' }, 'SiteCheck Attendance'),
+        el('p', { className: 'text-xs text-slate-400 text-center' }, 'Sign in with your Username or Email'),
         authError && el('div', { className: 'text-xs bg-rose-500/20 border border-rose-500/40 text-rose-300 p-2.5 rounded-xl' }, authError),
         el('input', {
-          type: 'text', placeholder: 'Operator Username', autoCapitalize: 'none', autoCorrect: 'off',
+          type: 'text', placeholder: 'Username or Email', autoCapitalize: 'none', autoCorrect: 'off',
           required: true, value: loginId, onChange: function (e) { setLoginId(e.target.value); },
           className: 'w-full bg-slate-950 border border-slate-800 focus:border-cyan-400 rounded-xl px-3.5 py-3 text-sm text-white outline-none'
         }),
         el('input', {
-          type: 'password', placeholder: 'Passcode', required: true, value: password,
+          type: 'password', placeholder: 'Password', required: true, value: password,
           onChange: function (e) { setPassword(e.target.value); },
           className: 'w-full bg-slate-950 border border-slate-800 focus:border-cyan-400 rounded-xl px-3.5 py-3 text-sm text-white outline-none'
         }),
-        el('button', { type: 'submit', className: 'w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 py-3 rounded-xl font-black text-sm tracking-wide shadow-lg shadow-cyan-500/20' }, 'DEPLOY TO SITE')
+        el('button', { type: 'submit', className: 'w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 py-3 rounded-xl font-bold text-sm shadow-lg shadow-cyan-500/20' }, 'Sign In')
       )
     );
   }
 
   if (!profile) {
     return el('div', { className: 'min-h-screen bg-slate-950 text-slate-400 flex flex-col items-center justify-center p-6 text-center space-y-4' },
-      el('div', { className: 'text-sm' }, profileError || 'Initializing HUD...'),
+      el('div', { className: 'text-sm' }, profileError || 'Loading profile...'),
       el('button', { onClick: function () { supabase.auth.signOut(); }, className: 'bg-slate-800 text-white text-xs px-4 py-2 rounded-xl' }, 'Sign Out')
     );
   }
@@ -112,7 +112,7 @@ export default function App() {
               profile.full_name,
               xpStats.streak > 0 && el('span', { className: 'text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.2 rounded-md font-bold' }, `🔥 ${xpStats.streak}d`)
             ),
-            el('div', { className: 'text-[11px] text-slate-400' }, profile.sites?.name || 'Floater Unit')
+            el('div', { className: 'text-[11px] text-slate-400' }, profile.sites?.name || 'Any Active Site (Floater)')
           )
         ),
         el('button', { onClick: function () { supabase.auth.signOut(); }, className: 'text-slate-400 hover:text-rose-400 p-1.5' }, el(LogOut, { size: 18 }))
