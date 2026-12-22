@@ -93,7 +93,6 @@ export default function ClockTab({ profile, onPunchComplete }) {
     const fileName = `${profile.id}/${Date.now()}.jpg`;
     const { error: upErr } = await supabase.storage.from('selfies').upload(fileName, selfieBlob);
     if (upErr) { alert(upErr.message); setSubmitting(false); return; }
-    const { data: { publicUrl } } = supabase.storage.from('selfies').getPublicUrl(fileName);
 
     let dbErr = null;
     if (!openLog) {
@@ -102,7 +101,7 @@ export default function ClockTab({ profile, onPunchComplete }) {
         site_id: activeSite.id,
         in_lat: coords.lat,
         in_lng: coords.lng,
-        in_selfie_url: publicUrl
+        in_selfie_url: fileName
       });
       dbErr = error;
     } else {
@@ -110,7 +109,7 @@ export default function ClockTab({ profile, onPunchComplete }) {
         clock_out: new Date().toISOString(),
         out_lat: coords.lat,
         out_lng: coords.lng,
-        out_selfie_url: publicUrl
+        out_selfie_url: fileName
       }).eq('id', openLog.id);
       dbErr = error;
     }
