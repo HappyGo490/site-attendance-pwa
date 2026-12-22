@@ -1,0 +1,69 @@
+import React, { useState } from 'react';
+import { supabase } from './supabase';
+import { Users, Search } from 'lucide-react';
+
+const el = React.createElement;
+
+export default function StaffSchedules({ employees, sites, onRefresh }) {
+  const [staffSearch, setStaffSearch] = useState('');
+
+  async function updateEmp(id, field, value) {
+    await supabase.from('profiles').update({ [field]: value || null }).eq('id', id);
+    onRefresh();
+  }
+
+  const filtered = employees.filter(function (e) {
+    return e.full_name.toLowerCase().includes(staffSearch.toLowerCase());
+  });
+
+  return el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
+    el('div', { className: 'flex justify-between items-center gap-2' },
+      el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
+        el(Users, { size: 16, className: 'text-blue-600' }), ' Staff Schedules'
+      ),
+      el('div', { className: 'relative w-36' },
+        el(Search, { size: 13, className: 'absolute left-2.5 top-2.5 text-slate-400' }),
+        el('input', {
+          placeholder: 'Search...',
+          value: staffSearch,
+          onChange: function (e) { setStaffSearch(e.target.value); },
+          className: 'w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-1.5 text-xs'
+        })
+      )
+    ),
+    filtered.map(function (emp) {
+      return el('div', { key: emp.id, className: 'p-3 bg-slate-50 rounded-xl border border-slate-200/60 space-y-2 text-xs' },
+        el('div', { className: 'flex justify-between items-center' },
+          el('span', { className: 'font-bold text-slate-800' }, emp.full_name),
+          el('span', { className: 'text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600' }, emp.role)
+        ),
+        el('div', { className: 'grid grid-cols-2 gap-2' },
+          el('select', {
+            value: emp.assigned_site_id || '',
+            onChange: function (e) { updateEmp(emp.id, 'assigned_site_id', e.target.value); },
+            className: 'bg-white border border-slate-200 rounded-lg p-2 font-medium col-span-2'
+          },
+            el('option', { value: '' }, 'Any Active Site (Floater)'),
+            sites.map(function (s) { return el('option', { key: s.id, value: s.id }, s.name); })
+          ),
+          el('div', { className: 'flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' },
+            el('span', { className: 'text-slate-500' }, 'Start:'),
+            el('input', { type: 'time', value: emp.shift_start, onChange: function (e) { updateEmp(emp.id, 'shift_start', e.target.value); }, className: 'font-semibold' })
+          ),
+          el('div', { className: 'flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' },
+            el('span', { className: 'text-slate-500' }, 'End:'),
+            el('input', { type: 'time', value: emp.shift_end, onChange: function (e) { updateEmp(emp.id, 'shift_end', e.target.value); }, className: 'font-semibold' })
+          ),
+          el('div', { className: 'flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' },
+            el('span', { className: 'text-slate-500' }, 'Break (m):'),
+            el('input', { type: 'number', value: emp.break_minutes, onChange: function (e) { updateEmp(emp.id, 'break_minutes', parseInt(e.target.value)); }, className: 'w-12 text-right font-bold focus:outline-none' })
+          ),
+          el('div', { className: 'flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' },
+            el('span', { className: 'text-slate-500' }, 'Grace (m):'),
+            el('input', { type: 'number', value: emp.grace_minutes, onChange: function (e) { updateEmp(emp.id, 'grace_minutes', parseInt(e.target.value)); }, className: 'w-12 text-right font-bold focus:outline-none' })
+          )
+        )
+      );
+    })
+  );
+}
