@@ -5,10 +5,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
-    allowedHosts: true
+    allowedHosts: ['sb-52jzne1yg80u.vercel.run', '.vercel.run']
   },
   preview: {
     host: true,
-    allowedHosts: true
+    allowedHosts: ['sb-52jzne1yg80u.vercel.run', '.vercel.run']
   }
 });
