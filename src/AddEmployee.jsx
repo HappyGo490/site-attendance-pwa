@@ -76,7 +76,7 @@ export default function AddEmployee({ sites, onCreated }) {
         onChange: function (e) { setForm({ ...form, site_id: e.target.value }); },
         className: 'bg-white border border-slate-200 rounded-lg p-2'
       },
-        el('option', { value: '' }, 'Select Site...'),
+        el('option', { value: '' }, 'Any Site (Floater)'),
         sites.map(function (s) { return el('option', { key: s.id, value: s.id }, s.name); })
       ),
       el('select', {
@@ -85,6 +85,7 @@ export default function AddEmployee({ sites, onCreated }) {
         className: 'bg-white border border-slate-200 rounded-lg p-2'
       },
         el('option', { value: 'employee' }, 'Role: Employee'),
+        el('option', { value: 'supervisor' }, 'Role: Supervisor'),
         el('option', { value: 'admin' }, 'Role: Admin')
       ),
       el('button', {
