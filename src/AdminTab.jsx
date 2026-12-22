@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabase';
-import { Download, Plus } from 'lucide-react';
+import SiteManager from './SiteManager';
+import { Download, Users, ClipboardList } from 'lucide-react';
+
+const el = React.createElement;
 
 export default function AdminTab() {
   const [logs, setLogs] = useState([]);
   const [sites, setSites] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const [newSite, setNewSite] = useState({ name: '', latitude: '', longitude: '', radius_meters: 100 });
 
-  useEffect(() => {
-    loadAll();
-  }, []);
+  useEffect(function () { loadAll(); }, []);
 
   async function loadAll() {
     const { data: l } = await supabase.from('attendance_logs').select('*, profiles(full_name), sites(name)').order('clock_in', { ascending: false }).limit(50);
@@ -21,18 +21,6 @@ export default function AdminTab() {
     if (p) setEmployees(p);
   }
 
-  async function addSite(e) {
-    e.preventDefault();
-    await supabase.from('sites').insert({
-      name: newSite.name,
-      latitude: parseFloat(newSite.latitude),
-      longitude: parseFloat(newSite.longitude),
-      radius_meters: parseInt(newSite.radius_meters)
-    });
-    setNewSite({ name: '', latitude: '', longitude: '', radius_meters: 100 });
-    loadAll();
-  }
-
   async function updateEmp(id, field, value) {
     await supabase.from('profiles').update({ [field]: value }).eq('id', id);
     loadAll();
@@ -40,16 +28,18 @@ export default function AdminTab() {
 
   function exportCsv() {
     const headers = ['Employee,Site,Date,Clock In,Clock Out,Status,Regular Hrs,OT Hrs'];
-    const rows = logs.map(r => [
-      r.profiles?.full_name,
-      r.sites?.name,
-      new Date(r.clock_in).toLocaleDateString(),
-      new Date(r.clock_in).toLocaleTimeString(),
-      r.clock_out ? new Date(r.clock_out).toLocaleTimeString() : 'Active',
-      r.status,
-      r.regular_hours,
-      r.ot_hours
-    ].join(','));
+    const rows = logs.map(function (r) {
+      return [
+        r.profiles?.full_name,
+        r.sites?.name,
+        new Date(r.clock_in).toLocaleDateString(),
+        new Date(r.clock_in).toLocaleTimeString(),
+        r.clock_out ? new Date(r.clock_out).toLocaleTimeString() : 'Active',
+        r.status,
+        r.regular_hours,
+        r.ot_hours
+      ].join(',');
+    });
     const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -58,83 +48,92 @@ export default function AdminTab() {
     a.click();
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
-        <div className="flex justify-between items-center">
-          <h2 className="font-bold text-sm text-slate-900">Daily Attendance Records</h2>
-          <button onClick={exportCsv} className="bg-slate-900 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
-            <Download size={14} /> Export CSV
-          </button>
-        </div>
-        <div className="divide-y max-h-72 overflow-y-auto">
-          {logs.map(log => (
-            <div key={log.id} className="py-2.5 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <img src={log.in_selfie_url} alt="In" className="w-9 h-9 rounded-full object-cover border" />
-                <div>
-                  <div className="font-semibold">
-                    {log.profiles?.full_name}{' '}
-                    <span className={`ml-1 px-1.5 py-0.5 rounded text-[10px] ${log.status === 'Late' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                      {log.status}
-                    </span>
-                  </div>
-                  <div className="text-slate-400">
-                    {log.sites?.name} • {new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} -{' '}
-                    {log.clock_out ? new Date(log.clock_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'In'}
-                  </div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="font-medium text-slate-700">Reg: {log.regular_hours}h</div>
-                <div className="text-blue-600 font-semibold">OT: {log.ot_hours}h</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
-        <h2 className="font-bold text-sm text-slate-900">Employee Schedules & Site Assignment</h2>
-        {employees.map(emp => (
-          <div key={emp.id} className="p-3 bg-slate-50 rounded-xl space-y-2 text-xs">
-            <div className="font-semibold text-slate-800">{emp.full_name} ({emp.role})</div>
-            <div className="grid grid-cols-2 gap-2">
-              <select value={emp.assigned_site_id || ''} onChange={e => updateEmp(emp.id, 'assigned_site_id', e.target.value)} className="border rounded p-1.5">
-                <option value="">Select Site...</option>
-                {sites.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
-              <div className="flex items-center gap-1">
-                <span>Grace(m):</span>
-                <input type="number" value={emp.grace_minutes} onChange={e => updateEmp(emp.id, 'grace_minutes', parseInt(e.target.value))} className="border rounded p-1 w-14" />
-              </div>
-              <input type="time" value={emp.shift_start} onChange={e => updateEmp(emp.id, 'shift_start', e.target.value)} className="border rounded p-1.5" />
-              <input type="time" value={emp.shift_end} onChange={e => updateEmp(emp.id, 'shift_end', e.target.value)} className="border rounded p-1.5" />
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="bg-white p-4 rounded-2xl shadow-sm border space-y-3">
-        <h2 className="font-bold text-sm text-slate-900">Manage Job Sites</h2>
-        <form onSubmit={addSite} className="grid grid-cols-2 gap-2 text-xs">
-          <input placeholder="Site Name" required value={newSite.name} onChange={e => setNewSite({ ...newSite, name: e.target.value })} className="border rounded p-2 col-span-2" />
-          <input placeholder="Latitude (e.g. 1.3721)" required value={newSite.latitude} onChange={e => setNewSite({ ...newSite, latitude: e.target.value })} className="border rounded p-2" />
-          <input placeholder="Longitude (e.g. 103.9474)" required value={newSite.longitude} onChange={e => setNewSite({ ...newSite, longitude: e.target.value })} className="border rounded p-2" />
-          <input type="number" placeholder="Radius (m)" required value={newSite.radius_meters} onChange={e => setNewSite({ ...newSite, radius_meters: e.target.value })} className="border rounded p-2" />
-          <button type="submit" className="bg-blue-600 text-white rounded p-2 font-semibold flex items-center justify-center gap-1">
-            <Plus size={14} /> Add Site
-          </button>
-        </form>
-        <div className="divide-y text-xs">
-          {sites.map(s => (
-            <div key={s.id} className="py-2 flex justify-between">
-              <span className="font-medium">{s.name}</span>
-              <span className="text-slate-400">{s.latitude}, {s.longitude} ({s.radius_meters}m)</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+  return el('div', { className: 'space-y-5' },
+    el('div', { className: 'grid grid-cols-3 gap-2.5' },
+      el('div', { className: 'bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
+        el('div', { className: 'text-xl font-extrabold text-slate-900' }, employees.length),
+        el('div', { className: 'text-[11px] font-medium text-slate-500' }, 'Staff')
+      ),
+      el('div', { className: 'bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
+        el('div', { className: 'text-xl font-extrabold text-blue-600' }, sites.length),
+        el('div', { className: 'text-[11px] font-medium text-slate-500' }, 'Active Sites')
+      ),
+      el('div', { className: 'bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
+        el('div', { className: 'text-xl font-extrabold text-emerald-600' }, logs.filter(l => !l.clock_out).length),
+        el('div', { className: 'text-[11px] font-medium text-slate-500' }, 'On Site Now')
+      )
+    ),
+    el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
+      el('div', { className: 'flex justify-between items-center' },
+        el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
+          el(ClipboardList, { size: 16, className: 'text-blue-600' }), ' Daily Attendance'
+        ),
+        el('button', {
+          onClick: exportCsv,
+          className: 'bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5'
+        }, el(Download, { size: 13 }), ' Export CSV')
+      ),
+      el('div', { className: 'divide-y divide-slate-100 max-h-72 overflow-y-auto' },
+        logs.length === 0 && el('p', { className: 'text-xs text-slate-400 py-4 text-center' }, 'No clock-in records yet.'),
+        logs.map(function (log) {
+          return el('div', { key: log.id, className: 'py-2.5 flex items-center justify-between text-xs' },
+            el('div', { className: 'flex items-center gap-2.5' },
+              el('img', { src: log.in_selfie_url, alt: 'Selfie', className: 'w-10 h-10 rounded-xl object-cover border' }),
+              el('div', null,
+                el('div', { className: 'font-bold text-slate-800' }, log.profiles?.full_name, ' ',
+                  el('span', { className: `ml-1 px-1.5 py-0.5 rounded text-[10px] ${log.status === 'Late' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}` }, log.status)
+                ),
+                el('div', { className: 'text-slate-500' }, `${log.sites?.name || ''} • ${new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
+              )
+            ),
+            el('div', { className: 'text-right font-mono' },
+              el('div', { className: 'font-semibold' }, `${log.regular_hours}h`),
+              el('div', { className: 'text-blue-600 font-bold' }, `+${log.ot_hours}h OT`)
+            )
+          );
+        })
+      )
+    ),
+    el(SiteManager, { sites: sites, onRefresh: loadAll }),
+    el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
+      el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
+        el(Users, { size: 16, className: 'text-blue-600' }), ' Employee Schedules & Sites'
+      ),
+      employees.map(function (emp) {
+        return el('div', { key: emp.id, className: 'p-3 bg-slate-50 rounded-xl border border-slate-200/60 space-y-2 text-xs' },
+          el('div', { className: 'flex justify-between items-center' },
+            el('span', { className: 'font-bold text-slate-800' }, emp.full_name),
+            el('span', { className: 'text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600' }, emp.role)
+          ),
+          el('div', { className: 'grid grid-cols-2 gap-2' },
+            el('select', {
+              value: emp.assigned_site_id || '',
+              onChange: function (e) { updateEmp(emp.id, 'assigned_site_id', e.target.value); },
+              className: 'bg-white border border-slate-200 rounded-lg p-2 font-medium'
+            },
+              el('option', { value: '' }, 'Assign Site...'),
+              sites.map(function (s) { return el('option', { key: s.id, value: s.id }, s.name); })
+            ),
+            el('div', { className: 'flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5' },
+              el('span', { className: 'text-slate-500' }, 'Grace (m):'),
+              el('input', {
+                type: 'number',
+                value: emp.grace_minutes,
+                onChange: function (e) { updateEmp(emp.id, 'grace_minutes', parseInt(e.target.value)); },
+                className: 'w-12 text-right font-bold focus:outline-none'
+              })
+            ),
+            el('div', { className: 'flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' },
+              el('span', { className: 'text-slate-500' }, 'Start:'),
+              el('input', { type: 'time', value: emp.shift_start, onChange: function (e) { updateEmp(emp.id, 'shift_start', e.target.value); }, className: 'font-semibold' })
+            ),
+            el('div', { className: 'flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' },
+              el('span', { className: 'text-slate-500' }, 'End:'),
+              el('input', { type: 'time', value: emp.shift_end, onChange: function (e) { updateEmp(emp.id, 'shift_end', e.target.value); }, className: 'font-semibold' })
+            )
+          )
+        );
+      })
+    )
   );
 }
