@@ -12,6 +12,10 @@ export default function StaffSchedules({ employees, sites, onRefresh }) {
     onRefresh();
   }
 
+  const supervisors = employees.filter(function (e) {
+    return e.role === 'supervisor' || e.role === 'admin';
+  });
+
   const filtered = employees.filter(function (e) {
     return e.full_name.toLowerCase().includes(staffSearch.toLowerCase());
   });
@@ -19,7 +23,7 @@ export default function StaffSchedules({ employees, sites, onRefresh }) {
   return el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
     el('div', { className: 'flex justify-between items-center gap-2' },
       el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
-        el(Users, { size: 16, className: 'text-blue-600' }), ' Staff Schedules'
+        el(Users, { size: 16, className: 'text-blue-600' }), ' Staff Schedules & Roles'
       ),
       el('div', { className: 'relative w-36' },
         el(Search, { size: 13, className: 'absolute left-2.5 top-2.5 text-slate-400' }),
@@ -33,18 +37,36 @@ export default function StaffSchedules({ employees, sites, onRefresh }) {
     ),
     filtered.map(function (emp) {
       return el('div', { key: emp.id, className: 'p-3 bg-slate-50 rounded-xl border border-slate-200/60 space-y-2 text-xs' },
-        el('div', { className: 'flex justify-between items-center' },
+        el('div', { className: 'flex justify-between items-center gap-2' },
           el('span', { className: 'font-bold text-slate-800' }, emp.full_name),
-          el('span', { className: 'text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600' }, emp.role)
+          el('select', {
+            value: emp.role,
+            onChange: function (e) { updateEmp(emp.id, 'role', e.target.value); },
+            className: 'bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold uppercase text-slate-700'
+          },
+            el('option', { value: 'employee' }, 'Employee'),
+            el('option', { value: 'supervisor' }, 'Supervisor'),
+            el('option', { value: 'admin' }, 'Admin')
+          )
         ),
         el('div', { className: 'grid grid-cols-2 gap-2' },
           el('select', {
             value: emp.assigned_site_id || '',
             onChange: function (e) { updateEmp(emp.id, 'assigned_site_id', e.target.value); },
-            className: 'bg-white border border-slate-200 rounded-lg p-2 font-medium col-span-2'
+            className: 'bg-white border border-slate-200 rounded-lg p-2 font-medium'
           },
-            el('option', { value: '' }, 'Any Active Site (Floater)'),
+            el('option', { value: '' }, 'Any Site (Floater)'),
             sites.map(function (s) { return el('option', { key: s.id, value: s.id }, s.name); })
+          ),
+          el('select', {
+            value: emp.supervisor_id || '',
+            onChange: function (e) { updateEmp(emp.id, 'supervisor_id', e.target.value); },
+            className: 'bg-white border border-slate-200 rounded-lg p-2 font-medium'
+          },
+            el('option', { value: '' }, 'OT Approver: Admin Only'),
+            supervisors.filter(function (s) { return s.id !== emp.id; }).map(function (sup) {
+              return el('option', { key: sup.id, value: sup.id }, `Approver: ${sup.full_name}`);
+            })
           ),
           el('div', { className: 'flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5' },
             el('span', { className: 'text-slate-500' }, 'Start:'),
