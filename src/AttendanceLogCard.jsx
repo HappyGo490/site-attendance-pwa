@@ -5,6 +5,10 @@ import { Download, ClipboardList, CheckCircle2, Trash2 } from 'lucide-react';
 
 const el = React.createElement;
 
+function csvCell(val) {
+  return `"${String(val ?? '').replace(/"/g, '""')}"`;
+}
+
 export default function AttendanceLogCard({ logs, sites, filterMonth, setFilterMonth, filterSite, setFilterSite, onRefresh }) {
   async function forceClockOut(log) {
     if (!confirm(`Close open shift for ${log.profiles?.full_name}?`)) return;
@@ -38,7 +42,18 @@ export default function AttendanceLogCard({ logs, sites, filterMonth, setFilterM
   function exportDailyCsv() {
     const rows = ['Employee,Site,Date,Clock In,Clock Out,Status,Regular Hrs,OT Hrs,OT Status,Approved By'].concat(
       logs.map(function (r) {
-        return [r.profiles?.full_name, r.sites?.name, new Date(r.clock_in).toLocaleDateString(), new Date(r.clock_in).toLocaleTimeString(), r.clock_out ? new Date(r.clock_out).toLocaleTimeString() : 'Active', r.status, r.regular_hours, r.ot_hours, r.ot_status || 'None', r.approved_by || ''].join(',');
+        return [
+          csvCell(r.profiles?.full_name),
+          csvCell(r.sites?.name),
+          csvCell(new Date(r.clock_in).toLocaleDateString('en-SG')),
+          csvCell(new Date(r.clock_in).toLocaleTimeString('en-SG')),
+          csvCell(r.clock_out ? new Date(r.clock_out).toLocaleTimeString('en-SG') : 'Active'),
+          csvCell(r.status),
+          r.regular_hours,
+          r.ot_hours,
+          csvCell(r.ot_status || 'None'),
+          csvCell(r.approved_by || '')
+        ].join(',');
       })
     );
     downloadCsv(rows, `daily_logs_${filterMonth || 'all'}.csv`);
@@ -56,7 +71,9 @@ export default function AttendanceLogCard({ logs, sites, filterMonth, setFilterM
       else map[name].unapprovedOt += Number(r.ot_hours || 0);
     });
     const rows = ['Employee,Days Worked,Late Count,Regular Hrs,Approved OT Hrs,Pending/Rejected OT Hrs'].concat(
-      Object.keys(map).map(function (n) { return [n, map[n].days, map[n].lates, map[n].reg.toFixed(2), map[n].approvedOt.toFixed(2), map[n].unapprovedOt.toFixed(2)].join(','); })
+      Object.keys(map).map(function (n) {
+        return [csvCell(n), map[n].days, map[n].lates, map[n].reg.toFixed(2), map[n].approvedOt.toFixed(2), map[n].unapprovedOt.toFixed(2)].join(',');
+      })
     );
     downloadCsv(rows, `payroll_summary_${filterMonth || 'all'}.csv`);
   }
