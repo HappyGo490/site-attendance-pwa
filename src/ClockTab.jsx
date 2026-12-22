@@ -19,6 +19,7 @@ export default function ClockTab({ profile }) {
   const [now, setNow] = useState(new Date());
   const [coords, setCoords] = useState(null);
   const [gpsError, setGpsError] = useState('');
+  const [allSites, setAllSites] = useState([]);
   const [openLog, setOpenLog] = useState(null);
   const [myLogs, setMyLogs] = useState([]);
   const [selfieBlob, setSelfieBlob] = useState(null);
@@ -27,12 +28,15 @@ export default function ClockTab({ profile }) {
 
   useEffect(function () {
     const t = setInterval(function () { setNow(new Date()); }, 1000);
-    loadLogs();
+    loadData();
     refreshGps();
     return function () { clearInterval(t); };
   }, []);
 
-  async function loadLogs() {
+  async function loadData() {
+    const { data: s } = await supabase.from('sites').select('*');
+    if (s) setAllSites(s);
+
     const { data } = await supabase.from('attendance_logs')
       .select('*, sites(name)').eq('user_id', profile.id)
       .order('clock_in', { ascending: false }).limit(10);
@@ -51,12 +55,31 @@ export default function ClockTab({ profile }) {
     );
   }
 
-  const site = profile.sites;
-  const distance = (coords && site) ? Math.round(getDistanceMeters(coords.lat, coords.lng, site.latitude, site.longitude)) : null;
-  const withinFence = distance !== null && site && distance <= site.radius_meters;
+  // Match assigned site, OR find nearest site if set to Floater (assigned_site_id is null)
+  let activeSite = profile.sites;
+  let distance = null;
+
+  if (coords) {
+    if (profile.assigned_site_id && profile.sites) {
+      activeSite = profile.sites;
+      distance = Math.round(getDistanceMeters(coords.lat, coords.lng, activeSite.latitude, activeSite.longitude));
+    } else if (!profile.assigned_site_id && allSites.length > 0) {
+      let best = null;
+      allSites.forEach(function (s) {
+        const d = Math.round(getDistanceMeters(coords.lat, coords.lng, s.latitude, s.longitude));
+        if (!best || d < best.dist) best = { site: s, dist: d };
+      });
+      if (best) {
+        activeSite = best.site;
+        distance = best.dist;
+      }
+    }
+  }
+
+  const withinFence = distance !== null && activeSite && distance <= activeSite.radius_meters;
 
   async function handlePunch() {
-    if (!withinFence || !selfieBlob) return;
+    if (!withinFence || !selfieBlob || !activeSite) return;
     setSubmitting(true);
     const fileName = `${profile.id}/${Date.now()}.jpg`;
     await supabase.storage.from('selfies').upload(fileName, selfieBlob);
@@ -70,7 +93,7 @@ export default function ClockTab({ profile }) {
 
       await supabase.from('attendance_logs').insert({
         user_id: profile.id,
-        site_id: site.id,
+        site_id: activeSite.id,
         in_lat: coords.lat,
         in_lng: coords.lng,
         in_selfie_url: publicUrl,
@@ -99,12 +122,11 @@ export default function ClockTab({ profile }) {
 
     setSelfieBlob(null);
     setSelfiePreview('');
-    await loadLogs();
+    await loadData();
     setSubmitting(false);
   }
 
   return el('div', { className: 'space-y-4' },
-    // Live Clock Card
     el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
       el('div', { className: 'text-3xl font-mono font-bold text-slate-900' }, now.toLocaleTimeString('en-SG')),
       el('div', { className: 'text-xs text-slate-500 mt-1' },
@@ -114,8 +136,6 @@ export default function ClockTab({ profile }) {
         `Clocked in at ${new Date(openLog.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
       )
     ),
-
-    // GPS Geofence Card
     el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-2' },
       el('div', { className: 'flex justify-between items-center' },
         el('span', { className: 'text-xs font-semibold text-slate-600 flex items-center gap-1.5' },
@@ -127,32 +147,26 @@ export default function ClockTab({ profile }) {
           className: 'text-xs text-blue-600 font-semibold flex items-center gap-1'
         }, el(RefreshCw, { size: 12 }), ' Refresh')
       ),
-      !site && el('p', { className: 'text-xs text-amber-600 font-medium' }, 'No site assigned yet. Ask Admin to assign your site.'),
+      !activeSite && !gpsError && el('p', { className: 'text-xs text-amber-600 font-medium' }, 'Locating nearest active site...'),
       gpsError && el('p', { className: 'text-xs text-rose-600' }, gpsError),
-      site && !gpsError && el('div', {
+      activeSite && !gpsError && el('div', {
         className: `text-xs p-3 rounded-xl flex items-center justify-between ${withinFence ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60' : 'bg-amber-50 text-amber-700 border border-amber-200/60'}`
       },
-        el('span', null, distance !== null ? `${distance}m from ${site.name}` : 'Locating GPS...'),
-        el('span', { className: 'font-bold' }, withinFence ? `Within ${site.radius_meters}m` : `Must be ≤ ${site.radius_meters}m`)
+        el('span', null, distance !== null ? `${distance}m from ${activeSite.name}` : 'Locating GPS...'),
+        el('span', { className: 'font-bold' }, withinFence ? `Within ${activeSite.radius_meters}m` : `Must be ≤ ${activeSite.radius_meters}m`)
       )
     ),
-
-    // Watermarked Selfie Camera
     el(CameraBox, {
       preview: selfiePreview,
       employeeName: profile.full_name,
-      siteName: site?.name,
+      siteName: activeSite?.name,
       onCapture: function (blob, url) { setSelfieBlob(blob); setSelfiePreview(url); }
     }),
-
-    // Punch Button
     el('button', {
       disabled: !withinFence || !selfieBlob || submitting,
       onClick: handlePunch,
       className: `w-full py-3.5 rounded-2xl font-bold text-white text-sm shadow-md transition ${openLog ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'} disabled:opacity-40`
     }, submitting ? 'Saving Record...' : openLog ? 'Clock Out Now' : 'Clock In Now'),
-
-    // Personal Recent Logs
     el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-2.5' },
       el('h3', { className: 'font-bold text-xs text-slate-700 flex items-center gap-1.5' },
         el(History, { size: 14, className: 'text-blue-600' }), ' My Recent Shifts'
@@ -164,7 +178,7 @@ export default function ClockTab({ profile }) {
             el('div', null,
               el('div', { className: 'font-semibold text-slate-800' }, new Date(log.clock_in).toLocaleDateString('en-SG'), ' • ', log.status),
               el('div', { className: 'text-slate-400 text-[11px]' },
-                `${new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – ${log.clock_out ? new Date(log.clock_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Active'}`
+                `${log.sites?.name || ''} • ${new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – ${log.clock_out ? new Date(log.clock_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Active'}`
               )
             ),
             el('div', { className: 'text-right font-mono' },
