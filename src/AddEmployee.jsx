@@ -1,0 +1,94 @@
+import React, { useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
+import { UserPlus } from 'lucide-react';
+
+const el = React.createElement;
+
+// Secondary client prevents signing out the current Admin when creating staff
+const tempAuth = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false } }
+);
+
+export default function AddEmployee({ sites, onCreated }) {
+  const [form, setForm] = useState({ full_name: '', email: '', password: '', role: 'employee', site_id: '' });
+  const [saving, setSaving] = useState(false);
+
+  async function handleCreate(e) {
+    e.preventDefault();
+    setSaving(true);
+    const { data, error } = await tempAuth.auth.signUp({
+      email: form.email,
+      password: form.password,
+      options: { data: { full_name: form.full_name, role: form.role } }
+    });
+
+    if (error) {
+      alert(error.message);
+      setSaving(false);
+      return;
+    }
+
+    if (data?.user && form.site_id) {
+      await tempAuth.from('profiles').update({ assigned_site_id: form.site_id }).eq('id', data.user.id);
+    }
+
+    setForm({ full_name: '', email: '', password: '', role: 'employee', site_id: '' });
+    setSaving(false);
+    onCreated();
+  }
+
+  return el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
+    el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
+      el(UserPlus, { size: 16, className: 'text-blue-600' }), ' Add New Staff Account'
+    ),
+    el('form', { onSubmit: handleCreate, className: 'grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/60' },
+      el('input', {
+        placeholder: 'Full Name',
+        required: true,
+        value: form.full_name,
+        onChange: function (e) { setForm({ ...form, full_name: e.target.value }); },
+        className: 'bg-white border border-slate-200 rounded-lg p-2 col-span-2 font-medium'
+      }),
+      el('input', {
+        type: 'email',
+        placeholder: 'Login Email',
+        required: true,
+        value: form.email,
+        onChange: function (e) { setForm({ ...form, email: e.target.value }); },
+        className: 'bg-white border border-slate-200 rounded-lg p-2'
+      }),
+      el('input', {
+        type: 'text',
+        placeholder: 'Password (min 6 chars)',
+        required: true,
+        minLength: 6,
+        value: form.password,
+        onChange: function (e) { setForm({ ...form, password: e.target.value }); },
+        className: 'bg-white border border-slate-200 rounded-lg p-2'
+      }),
+      el('select', {
+        value: form.site_id,
+        onChange: function (e) { setForm({ ...form, site_id: e.target.value }); },
+        className: 'bg-white border border-slate-200 rounded-lg p-2'
+      },
+        el('option', { value: '' }, 'Select Site...'),
+        sites.map(function (s) { return el('option', { key: s.id, value: s.id }, s.name); })
+      ),
+      el('select', {
+        value: form.role,
+        onChange: function (e) { setForm({ ...form, role: e.target.value }); },
+        className: 'bg-white border border-slate-200 rounded-lg p-2'
+      },
+        el('option', { value: 'employee' }, 'Role: Employee'),
+        el('option', { value: 'admin' }, 'Role: Admin')
+      ),
+      el('button', {
+        type: 'submit',
+        disabled: saving,
+        className: 'col-span-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg py-2 font-semibold shadow-sm'
+      }, saving ? 'Creating Account...' : '+ Create Staff Account')
+    )
+  );
+}
