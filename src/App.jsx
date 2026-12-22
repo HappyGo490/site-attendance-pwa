@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import ClockTab from './ClockTab';
+import HoursTab from './HoursTab';
 import AdminTab from './AdminTab';
 import SupervisorTab from './SupervisorTab';
-import { Clock, Shield, UserCheck, LogOut } from 'lucide-react';
+import { Clock, Calendar, Shield, UserCheck, LogOut } from 'lucide-react';
 
 const el = React.createElement;
 
@@ -86,21 +87,26 @@ export default function App() {
     ),
     el('main', { className: 'p-4' },
       activeTab === 'clock' ? el(ClockTab, { profile: profile })
+        : activeTab === 'hours' ? el(HoursTab, { profile: profile })
         : activeTab === 'supervisor' && profile.role === 'supervisor' ? el(SupervisorTab, { profile: profile })
         : profile.role === 'admin' && el(AdminTab, { profile: profile })
     ),
     el('nav', { className: 'fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around py-2 max-w-lg mx-auto shadow-lg' },
       el('button', {
         onClick: function () { setActiveTab('clock'); },
-        className: `flex flex-col items-center text-xs font-semibold px-6 py-1 ${activeTab === 'clock' ? 'text-blue-600' : 'text-slate-400'}`
+        className: `flex flex-col items-center text-xs font-semibold px-4 py-1 ${activeTab === 'clock' ? 'text-blue-600' : 'text-slate-400'}`
       }, el(Clock, { size: 20 }), el('span', { className: 'mt-1' }, 'Clock In/Out')),
+      el('button', {
+        onClick: function () { setActiveTab('hours'); },
+        className: `flex flex-col items-center text-xs font-semibold px-4 py-1 ${activeTab === 'hours' ? 'text-blue-600' : 'text-slate-400'}`
+      }, el(Calendar, { size: 20 }), el('span', { className: 'mt-1' }, 'Hours')),
       profile.role === 'supervisor' && el('button', {
         onClick: function () { setActiveTab('supervisor'); },
-        className: `flex flex-col items-center text-xs font-semibold px-6 py-1 ${activeTab === 'supervisor' ? 'text-blue-600' : 'text-slate-400'}`
+        className: `flex flex-col items-center text-xs font-semibold px-4 py-1 ${activeTab === 'supervisor' ? 'text-blue-600' : 'text-slate-400'}`
       }, el(UserCheck, { size: 20 }), el('span', { className: 'mt-1' }, 'Supervisor')),
       profile.role === 'admin' && el('button', {
         onClick: function () { setActiveTab('admin'); },
-        className: `flex flex-col items-center text-xs font-semibold px-6 py-1 ${activeTab === 'admin' ? 'text-blue-600' : 'text-slate-400'}`
+        className: `flex flex-col items-center text-xs font-semibold px-4 py-1 ${activeTab === 'admin' ? 'text-blue-600' : 'text-slate-400'}`
       }, el(Shield, { size: 20 }), el('span', { className: 'mt-1' }, 'Admin'))
     )
   );
