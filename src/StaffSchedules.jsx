@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase } from './supabase';
-import { Users, Search } from 'lucide-react';
+import { Users, Search, ShieldCheck } from 'lucide-react';
 
 const el = React.createElement;
 
@@ -10,6 +10,12 @@ export default function StaffSchedules({ employees, sites, onRefresh }) {
   async function updateEmp(id, field, value) {
     await supabase.from('profiles').update({ [field]: value || null }).eq('id', id);
     onRefresh();
+  }
+
+  function handleRoleChange(emp, newRole) {
+    if (emp.role === 'admin') return;
+    if (!confirm(`Change ${emp.full_name}'s role to ${newRole.toUpperCase()}?`)) return;
+    updateEmp(emp.id, 'role', newRole);
   }
 
   const supervisors = employees.filter(function (e) {
@@ -36,18 +42,22 @@ export default function StaffSchedules({ employees, sites, onRefresh }) {
       )
     ),
     filtered.map(function (emp) {
+      const isAdmin = emp.role === 'admin';
       return el('div', { key: emp.id, className: 'p-3 bg-slate-50 rounded-xl border border-slate-200/60 space-y-2 text-xs' },
         el('div', { className: 'flex justify-between items-center gap-2' },
           el('span', { className: 'font-bold text-slate-800' }, emp.full_name),
-          el('select', {
-            value: emp.role,
-            onChange: function (e) { updateEmp(emp.id, 'role', e.target.value); },
-            className: 'bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold uppercase text-slate-700'
-          },
-            el('option', { value: 'employee' }, 'Employee'),
-            el('option', { value: 'supervisor' }, 'Supervisor'),
-            el('option', { value: 'admin' }, 'Admin')
-          )
+          isAdmin
+            ? el('span', { className: 'bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1' },
+                el(ShieldCheck, { size: 12 }), ' ADMIN (LOCKED)'
+              )
+            : el('select', {
+                value: emp.role,
+                onChange: function (e) { handleRoleChange(emp, e.target.value); },
+                className: 'bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold uppercase text-slate-700'
+              },
+                el('option', { value: 'employee' }, 'Employee'),
+                el('option', { value: 'supervisor' }, 'Supervisor')
+              )
         ),
         el('div', { className: 'grid grid-cols-2 gap-2' },
           el('select', {
