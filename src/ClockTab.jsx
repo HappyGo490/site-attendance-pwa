@@ -91,41 +91,34 @@ export default function ClockTab({ profile, onPunchComplete }) {
     if (!withinFence || !selfieBlob || !activeSite || finishedToday) return;
     setSubmitting(true);
     const fileName = `${profile.id}/${Date.now()}.jpg`;
-    await supabase.storage.from('selfies').upload(fileName, selfieBlob);
+    const { error: upErr } = await supabase.storage.from('selfies').upload(fileName, selfieBlob);
+    if (upErr) { alert(upErr.message); setSubmitting(false); return; }
     const { data: { publicUrl } } = supabase.storage.from('selfies').getPublicUrl(fileName);
 
+    let dbErr = null;
     if (!openLog) {
-      const punchTime = new Date();
-      const [sh, sm] = profile.shift_start.split(':').map(Number);
-      const earliestAllowed = new Date();
-      earliestAllowed.setHours(sh - 2, sm, 0, 0);
-      const lateCutoff = new Date();
-      lateCutoff.setHours(sh, sm + profile.grace_minutes, 0, 0);
-
-      let arrivalStatus = 'On Time';
-      if (punchTime < earliestAllowed) arrivalStatus = 'Off-Shift';
-      else if (punchTime > lateCutoff) arrivalStatus = 'Late';
-
-      await supabase.from('attendance_logs').insert({
-        user_id: profile.id, site_id: activeSite.id,
-        in_lat: coords.lat, in_lng: coords.lng, in_selfie_url: publicUrl,
-        status: arrivalStatus
+      const { error } = await supabase.from('attendance_logs').insert({
+        user_id: profile.id,
+        site_id: activeSite.id,
+        in_lat: coords.lat,
+        in_lng: coords.lng,
+        in_selfie_url: publicUrl
       });
+      dbErr = error;
     } else {
-      const inTime = new Date(openLog.clock_in);
-      const outTime = new Date();
-      const netWorkMins = Math.max(0, (outTime - inTime) / 60000 - profile.break_minutes);
-      const [sh, sm] = profile.shift_start.split(':').map(Number);
-      const [eh, em] = profile.shift_end.split(':').map(Number);
-      const scheduledNetMins = Math.max(0, ((eh * 60 + em) - (sh * 60 + sm)) - profile.break_minutes);
-      const regHours = +(Math.min(netWorkMins, scheduledNetMins) / 60).toFixed(2);
-      const otHours = +(Math.max(0, netWorkMins - scheduledNetMins) / 60).toFixed(2);
-
-      await supabase.from('attendance_logs').update({
-        clock_out: outTime.toISOString(), out_selfie_url: publicUrl,
-        regular_hours: regHours, ot_hours: otHours,
-        ot_status: otHours > 0 ? 'Pending' : 'None'
+      const { error } = await supabase.from('attendance_logs').update({
+        clock_out: new Date().toISOString(),
+        out_lat: coords.lat,
+        out_lng: coords.lng,
+        out_selfie_url: publicUrl
       }).eq('id', openLog.id);
+      dbErr = error;
+    }
+
+    if (dbErr) {
+      alert(dbErr.message);
+      setSubmitting(false);
+      return;
     }
 
     setSelfieBlob(null);
