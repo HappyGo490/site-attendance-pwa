@@ -11,7 +11,7 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState('');
   const [activeTab, setActiveTab] = useState('clock');
-  const [email, setEmail] = useState('');
+  const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
 
@@ -39,23 +39,33 @@ export default function App() {
   async function handleLogin(e) {
     e.preventDefault();
     setAuthError('');
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setAuthError(error.message);
+    const clean = loginId.trim().toLowerCase();
+    const authEmail = clean.includes('@') ? clean : `${clean}@sitecheck.local`;
+    const { error } = await supabase.auth.signInWithPassword({ email: authEmail, password });
+    if (error) setAuthError('Invalid username/email or password.');
   }
 
   if (!session) {
     return el('div', { className: 'min-h-screen flex items-center justify-center p-4 bg-slate-900' },
       el('form', { onSubmit: handleLogin, className: 'bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl space-y-4' },
         el('h1', { className: 'text-xl font-bold text-slate-900 text-center' }, 'SiteCheck Attendance'),
-        el('p', { className: 'text-xs text-slate-500 text-center' }, 'Sign in with your company credentials'),
+        el('p', { className: 'text-xs text-slate-500 text-center' }, 'Sign in with your Username or Email'),
         authError && el('div', { className: 'text-xs bg-rose-50 text-rose-600 p-2.5 rounded-lg' }, authError),
         el('input', {
-          type: 'email', placeholder: 'Email', required: true, value: email,
-          onChange: function (e) { setEmail(e.target.value); },
+          type: 'text',
+          placeholder: 'Username or Email',
+          autoCapitalize: 'none',
+          autoCorrect: 'off',
+          required: true,
+          value: loginId,
+          onChange: function (e) { setLoginId(e.target.value); },
           className: 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm'
         }),
         el('input', {
-          type: 'password', placeholder: 'Password', required: true, value: password,
+          type: 'password',
+          placeholder: 'Password',
+          required: true,
+          value: password,
           onChange: function (e) { setPassword(e.target.value); },
           className: 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm'
         }),
