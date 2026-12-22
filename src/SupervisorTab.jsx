@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import OtApprovalCard from './OtApprovalCard';
+import PrivateImg from './PrivateImg';
 import { ClipboardList } from 'lucide-react';
 
 const el = React.createElement;
@@ -33,7 +34,7 @@ export default function SupervisorTab({ profile }) {
         logs.map(function (log) {
           return el('div', { key: log.id, className: 'py-2.5 flex justify-between items-center' },
             el('div', { className: 'flex items-center gap-2' },
-              el('img', { src: log.in_selfie_url, alt: 'In', className: 'w-9 h-9 rounded-xl object-cover border border-slate-700' }),
+              el(PrivateImg, { pathOrUrl: log.in_selfie_url, alt: 'In', clickable: true, className: 'w-9 h-9 rounded-xl object-cover border border-slate-700' }),
               el('div', null,
                 el('div', { className: 'font-bold text-slate-200' }, log.profiles?.full_name),
                 el('div', { className: 'text-slate-400 text-[11px]' }, `${log.sites?.name || ''} • ${new Date(log.clock_in).toLocaleDateString('en-SG')} ${new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
