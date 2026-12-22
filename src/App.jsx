@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import ClockTab from './ClockTab';
 import AdminTab from './AdminTab';
-import { Clock, Shield, LogOut } from 'lucide-react';
+import SupervisorTab from './SupervisorTab';
+import { Clock, Shield, UserCheck, LogOut } from 'lucide-react';
 
 const el = React.createElement;
 
@@ -52,20 +53,12 @@ export default function App() {
         el('p', { className: 'text-xs text-slate-500 text-center' }, 'Sign in with your Username or Email'),
         authError && el('div', { className: 'text-xs bg-rose-50 text-rose-600 p-2.5 rounded-lg' }, authError),
         el('input', {
-          type: 'text',
-          placeholder: 'Username or Email',
-          autoCapitalize: 'none',
-          autoCorrect: 'off',
-          required: true,
-          value: loginId,
-          onChange: function (e) { setLoginId(e.target.value); },
+          type: 'text', placeholder: 'Username or Email', autoCapitalize: 'none', autoCorrect: 'off',
+          required: true, value: loginId, onChange: function (e) { setLoginId(e.target.value); },
           className: 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm'
         }),
         el('input', {
-          type: 'password',
-          placeholder: 'Password',
-          required: true,
-          value: password,
+          type: 'password', placeholder: 'Password', required: true, value: password,
           onChange: function (e) { setPassword(e.target.value); },
           className: 'w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm'
         }),
@@ -85,20 +78,26 @@ export default function App() {
     el('header', { className: 'bg-slate-900 text-white px-4 py-3.5 flex justify-between items-center sticky top-0 z-10 shadow' },
       el('div', null,
         el('div', { className: 'font-bold text-sm' }, profile.full_name),
-        el('div', { className: 'text-xs text-slate-400' }, profile.sites?.name || 'No Site Assigned')
+        el('div', { className: 'text-xs text-slate-400' }, profile.sites?.name || 'Any Active Site (Floater)')
       ),
       el('button', { onClick: function () { supabase.auth.signOut(); }, className: 'text-slate-300 hover:text-white p-1.5' },
         el(LogOut, { size: 18 })
       )
     ),
     el('main', { className: 'p-4' },
-      activeTab === 'clock' ? el(ClockTab, { profile: profile }) : (profile.role === 'admin' && el(AdminTab))
+      activeTab === 'clock' ? el(ClockTab, { profile: profile })
+        : activeTab === 'supervisor' && profile.role === 'supervisor' ? el(SupervisorTab, { profile: profile })
+        : profile.role === 'admin' && el(AdminTab, { profile: profile })
     ),
     el('nav', { className: 'fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around py-2 max-w-lg mx-auto shadow-lg' },
       el('button', {
         onClick: function () { setActiveTab('clock'); },
         className: `flex flex-col items-center text-xs font-semibold px-6 py-1 ${activeTab === 'clock' ? 'text-blue-600' : 'text-slate-400'}`
       }, el(Clock, { size: 20 }), el('span', { className: 'mt-1' }, 'Clock In/Out')),
+      profile.role === 'supervisor' && el('button', {
+        onClick: function () { setActiveTab('supervisor'); },
+        className: `flex flex-col items-center text-xs font-semibold px-6 py-1 ${activeTab === 'supervisor' ? 'text-blue-600' : 'text-slate-400'}`
+      }, el(UserCheck, { size: 20 }), el('span', { className: 'mt-1' }, 'Supervisor')),
       profile.role === 'admin' && el('button', {
         onClick: function () { setActiveTab('admin'); },
         className: `flex flex-col items-center text-xs font-semibold px-6 py-1 ${activeTab === 'admin' ? 'text-blue-600' : 'text-slate-400'}`
