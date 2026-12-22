@@ -131,19 +131,19 @@ export default function App() {
       el('button', {
         onClick: function () { setActiveTab('clock'); },
         className: `flex flex-col items-center text-[11px] font-bold px-4 py-1 ${activeTab === 'clock' ? 'text-cyan-400' : 'text-slate-500'}`
-      }, el(Clock, { size: 20 }), el('span', { className: 'mt-1' }, 'Mission')),
+      }, el(Clock, { size: 20 }), el('span', { className: 'mt-1' }, 'Clock In/Out')),
       el('button', {
         onClick: function () { setActiveTab('hours'); },
         className: `flex flex-col items-center text-[11px] font-bold px-4 py-1 ${activeTab === 'hours' ? 'text-cyan-400' : 'text-slate-500'}`
-      }, el(Calendar, { size: 20 }), el('span', { className: 'mt-1' }, 'Stats')),
+      }, el(Calendar, { size: 20 }), el('span', { className: 'mt-1' }, 'Hours')),
       profile.role === 'supervisor' && el('button', {
         onClick: function () { setActiveTab('supervisor'); },
         className: `flex flex-col items-center text-[11px] font-bold px-4 py-1 ${activeTab === 'supervisor' ? 'text-cyan-400' : 'text-slate-500'}`
-      }, el(UserCheck, { size: 20 }), el('span', { className: 'mt-1' }, 'Command')),
+      }, el(UserCheck, { size: 20 }), el('span', { className: 'mt-1' }, 'Supervisor')),
       profile.role === 'admin' && el('button', {
         onClick: function () { setActiveTab('admin'); },
         className: `flex flex-col items-center text-[11px] font-bold px-4 py-1 ${activeTab === 'admin' ? 'text-cyan-400' : 'text-slate-500'}`
-      }, el(Shield, { size: 20 }), el('span', { className: 'mt-1' }, 'HQ Admin'))
+      }, el(Shield, { size: 20 }), el('span', { className: 'mt-1' }, 'Admin'))
     )
   );
 }
