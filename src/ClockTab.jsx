@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import CameraBox from './CameraBox';
-import { MapPin, RefreshCw, History, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { MapPin, RefreshCw, History, CheckCircle2 } from 'lucide-react';
 
 const el = React.createElement;
 
@@ -159,7 +159,7 @@ export default function ClockTab({ profile, onPunchComplete }) {
       className: `w-full py-4 rounded-2xl font-black text-slate-950 text-sm tracking-wide shadow-lg transition ${openLog ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white' : 'bg-gradient-to-r from-emerald-400 to-cyan-400'} disabled:opacity-30`
     }, submitting ? 'TRANSMITTING...' : openLog ? 'COMPLETE SHIFT (CLOCK OUT)' : 'START SHIFT (CLOCK IN)'),
     el('div', { className: 'bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-2' },
-      el('h3', { className: 'font-bold text-xs text-slate-300 flex items-center gap-1.5 uppercase tracking-wider' }, el(History, { size: 14, className: 'text-cyan-400' }), ' Mission Log'),
+      el('h3', { className: 'font-bold text-xs text-slate-300 flex items-center gap-1.5' }, el(History, { size: 14, className: 'text-cyan-400' }), ' My Recent Shifts'),
       el('div', { className: 'divide-y divide-slate-800 text-xs' },
         myLogs.map(function (log) {
           return el('div', { key: log.id, className: 'py-2.5 flex justify-between items-center' },
