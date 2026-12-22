@@ -1,5 +1,6 @@
 import React from 'react';
 import { supabase } from './supabase';
+import PrivateImg from './PrivateImg';
 import { Check, X, ClockAlert } from 'lucide-react';
 
 const el = React.createElement;
@@ -26,9 +27,7 @@ export default function OtApprovalCard({ logs, approverName, onRefresh }) {
       pendingOt.map(function (log) {
         return el('div', { key: log.id, className: 'py-2.5 flex items-center justify-between text-xs gap-2' },
           el('div', { className: 'flex items-center gap-2' },
-            el('a', { href: log.out_selfie_url || log.in_selfie_url, target: '_blank', rel: 'noreferrer' },
-              el('img', { src: log.out_selfie_url || log.in_selfie_url, alt: 'Out', className: 'w-10 h-10 rounded-xl object-cover border border-slate-700' })
-            ),
+            el(PrivateImg, { pathOrUrl: log.out_selfie_url || log.in_selfie_url, alt: 'Out', clickable: true, className: 'w-10 h-10 rounded-xl object-cover border border-slate-700' }),
             el('div', null,
               el('div', { className: 'font-bold text-slate-200' }, log.profiles?.full_name,
                 el('span', { className: 'ml-1.5 text-cyan-400 font-mono font-extrabold' }, `+${log.ot_hours}h OT`)
