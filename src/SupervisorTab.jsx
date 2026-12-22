@@ -11,12 +11,20 @@ export default function SupervisorTab({ profile }) {
   useEffect(function () { loadLogs(); }, []);
 
   async function loadLogs() {
-    let query = supabase.from('attendance_logs')
+    // 1. Find all employees assigned to this supervisor
+    const { data: team } = await supabase.from('profiles').select('id').eq('supervisor_id', profile.id);
+    const teamIds = (team || []).map(function (t) { return t.id; });
+
+    if (teamIds.length === 0) {
+      setLogs([]);
+      return;
+    }
+
+    // 2. Load logs only for this supervisor's assigned employees
+    const { data } = await supabase.from('attendance_logs')
       .select('*, profiles(full_name), sites(name)')
+      .in('user_id', teamIds)
       .order('clock_in', { ascending: false }).limit(100);
-    // If supervisor is assigned to a specific site, filter to that site; otherwise show all sites
-    if (profile.assigned_site_id) query = query.eq('site_id', profile.assigned_site_id);
-    const { data } = await query;
     if (data) setLogs(data);
   }
 
@@ -24,8 +32,9 @@ export default function SupervisorTab({ profile }) {
     el(OtApprovalCard, { logs: logs, approverName: profile.full_name, onRefresh: loadLogs }),
     el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
       el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
-        el(ClipboardList, { size: 16, className: 'text-blue-600' }), ' Site Attendance Overview'
+        el(ClipboardList, { size: 16, className: 'text-blue-600' }), ' My Team Attendance'
       ),
+      logs.length === 0 && el('p', { className: 'text-xs text-slate-400 py-4 text-center' }, 'No team members assigned to you yet.'),
       el('div', { className: 'divide-y divide-slate-100 max-h-96 overflow-y-auto text-xs' },
         logs.map(function (log) {
           return el('div', { key: log.id, className: 'py-2.5 flex justify-between items-center' },
