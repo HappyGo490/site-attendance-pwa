@@ -4,7 +4,6 @@ import { UserPlus } from 'lucide-react';
 
 const el = React.createElement;
 
-// Secondary client prevents signing out the current Admin when creating staff
 const tempAuth = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_ANON_KEY,
@@ -12,14 +11,17 @@ const tempAuth = createClient(
 );
 
 export default function AddEmployee({ sites, onCreated }) {
-  const [form, setForm] = useState({ full_name: '', email: '', password: '', role: 'employee', site_id: '' });
+  const [form, setForm] = useState({ full_name: '', username: '', password: '', role: 'employee', site_id: '' });
   const [saving, setSaving] = useState(false);
 
   async function handleCreate(e) {
     e.preventDefault();
     setSaving(true);
+    const clean = form.username.trim().toLowerCase().replace(/\s+/g, '');
+    const authEmail = clean.includes('@') ? clean : `${clean}@sitecheck.local`;
+
     const { data, error } = await tempAuth.auth.signUp({
-      email: form.email,
+      email: authEmail,
       password: form.password,
       options: { data: { full_name: form.full_name, role: form.role } }
     });
@@ -34,7 +36,7 @@ export default function AddEmployee({ sites, onCreated }) {
       await tempAuth.from('profiles').update({ assigned_site_id: form.site_id }).eq('id', data.user.id);
     }
 
-    setForm({ full_name: '', email: '', password: '', role: 'employee', site_id: '' });
+    setForm({ full_name: '', username: '', password: '', role: 'employee', site_id: '' });
     setSaving(false);
     onCreated();
   }
@@ -45,18 +47,19 @@ export default function AddEmployee({ sites, onCreated }) {
     ),
     el('form', { onSubmit: handleCreate, className: 'grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/60' },
       el('input', {
-        placeholder: 'Full Name',
+        placeholder: 'Full Name (e.g. Ahmad Bin Ali)',
         required: true,
         value: form.full_name,
         onChange: function (e) { setForm({ ...form, full_name: e.target.value }); },
         className: 'bg-white border border-slate-200 rounded-lg p-2 col-span-2 font-medium'
       }),
       el('input', {
-        type: 'email',
-        placeholder: 'Login Email',
+        type: 'text',
+        placeholder: 'Username (e.g. ahmad01)',
+        autoCapitalize: 'none',
         required: true,
-        value: form.email,
-        onChange: function (e) { setForm({ ...form, email: e.target.value }); },
+        value: form.username,
+        onChange: function (e) { setForm({ ...form, username: e.target.value }); },
         className: 'bg-white border border-slate-200 rounded-lg p-2'
       }),
       el('input', {
