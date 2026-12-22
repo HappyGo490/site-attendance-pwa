@@ -6,6 +6,7 @@ const el = React.createElement;
 
 export default function StaffSchedules({ employees, sites, onRefresh }) {
   const [staffSearch, setStaffSearch] = useState('');
+  const [siteFilter, setSiteFilter] = useState('');
 
   async function updateEmp(id, field, value) {
     await supabase.from('profiles').update({ [field]: value || null }).eq('id', id);
@@ -23,24 +24,36 @@ export default function StaffSchedules({ employees, sites, onRefresh }) {
   });
 
   const filtered = employees.filter(function (e) {
-    return e.full_name.toLowerCase().includes(staffSearch.toLowerCase());
+    const matchName = e.full_name.toLowerCase().includes(staffSearch.toLowerCase());
+    const matchSite = !siteFilter || (siteFilter === 'floater' ? !e.assigned_site_id : e.assigned_site_id === siteFilter);
+    return matchName && matchSite;
   });
 
   return el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
-    el('div', { className: 'flex justify-between items-center gap-2' },
-      el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
-        el(Users, { size: 16, className: 'text-blue-600' }), ' Staff Schedules & Roles'
-      ),
-      el('div', { className: 'relative w-36' },
+    el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
+      el(Users, { size: 16, className: 'text-blue-600' }), ` Staff Schedules & Roles (${filtered.length})`
+    ),
+    el('div', { className: 'grid grid-cols-2 gap-2 text-xs' },
+      el('div', { className: 'relative' },
         el(Search, { size: 13, className: 'absolute left-2.5 top-2.5 text-slate-400' }),
         el('input', {
-          placeholder: 'Search...',
+          placeholder: 'Search name...',
           value: staffSearch,
           onChange: function (e) { setStaffSearch(e.target.value); },
-          className: 'w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-1.5 text-xs'
+          className: 'w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-1.5'
         })
+      ),
+      el('select', {
+        value: siteFilter,
+        onChange: function (e) { setSiteFilter(e.target.value); },
+        className: 'bg-slate-50 border border-slate-200 rounded-lg p-1.5 font-medium text-slate-700'
+      },
+        el('option', { value: '' }, 'Filter: All Sites'),
+        el('option', { value: 'floater' }, 'Any Site (Floater)'),
+        sites.map(function (s) { return el('option', { key: s.id, value: s.id }, s.name); })
       )
     ),
+    filtered.length === 0 && el('p', { className: 'text-xs text-slate-400 py-3 text-center' }, 'No staff match this filter.'),
     filtered.map(function (emp) {
       const isAdmin = emp.role === 'admin';
       return el('div', { key: emp.id, className: 'p-3 bg-slate-50 rounded-xl border border-slate-200/60 space-y-2 text-xs' },
