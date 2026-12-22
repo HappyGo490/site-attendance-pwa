@@ -3,11 +3,12 @@ import { supabase } from './supabase';
 import SiteManager from './SiteManager';
 import AddEmployee from './AddEmployee';
 import StaffSchedules from './StaffSchedules';
+import OtApprovalCard from './OtApprovalCard';
 import { Download, ClipboardList, CheckCircle2 } from 'lucide-react';
 
 const el = React.createElement;
 
-export default function AdminTab() {
+export default function AdminTab({ profile }) {
   const [logs, setLogs] = useState([]);
   const [sites, setSites] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -37,7 +38,8 @@ export default function AdminTab() {
     await supabase.from('attendance_logs').update({
       clock_out: outDate.toISOString(),
       regular_hours: +(netWorkMins / 60).toFixed(2),
-      ot_hours: 0
+      ot_hours: 0,
+      ot_status: 'None'
     }).eq('id', log.id);
     loadAll();
   }
@@ -57,9 +59,9 @@ export default function AdminTab() {
   }
 
   function exportDailyCsv() {
-    const rows = ['Employee,Site,Date,Clock In,Clock Out,Status,Regular Hrs,OT Hrs'].concat(
+    const rows = ['Employee,Site,Date,Clock In,Clock Out,Status,Regular Hrs,OT Hrs,OT Status,Approved By'].concat(
       filteredLogs.map(function (r) {
-        return [r.profiles?.full_name, r.sites?.name, new Date(r.clock_in).toLocaleDateString(), new Date(r.clock_in).toLocaleTimeString(), r.clock_out ? new Date(r.clock_out).toLocaleTimeString() : 'Active', r.status, r.regular_hours, r.ot_hours].join(',');
+        return [r.profiles?.full_name, r.sites?.name, new Date(r.clock_in).toLocaleDateString(), new Date(r.clock_in).toLocaleTimeString(), r.clock_out ? new Date(r.clock_out).toLocaleTimeString() : 'Active', r.status, r.regular_hours, r.ot_hours, r.ot_status || 'None', r.approved_by || ''].join(',');
       })
     );
     downloadCsv(rows, `daily_logs_${filterMonth || 'all'}.csv`);
@@ -69,14 +71,15 @@ export default function AdminTab() {
     const map = {};
     filteredLogs.forEach(function (r) {
       const name = r.profiles?.full_name || 'Unknown';
-      if (!map[name]) map[name] = { days: 0, lates: 0, reg: 0, ot: 0 };
+      if (!map[name]) map[name] = { days: 0, lates: 0, reg: 0, approvedOt: 0, unapprovedOt: 0 };
       map[name].days += 1;
       if (r.status === 'Late') map[name].lates += 1;
       map[name].reg += Number(r.regular_hours || 0);
-      map[name].ot += Number(r.ot_hours || 0);
+      if (r.ot_status === 'Approved') map[name].approvedOt += Number(r.ot_hours || 0);
+      else map[name].unapprovedOt += Number(r.ot_hours || 0);
     });
-    const rows = ['Employee,Days Worked,Late Count,Total Regular Hrs,Total OT Hrs'].concat(
-      Object.keys(map).map(function (n) { return [n, map[n].days, map[n].lates, map[n].reg.toFixed(2), map[n].ot.toFixed(2)].join(','); })
+    const rows = ['Employee,Days Worked,Late Count,Regular Hrs,Approved OT Hrs,Pending/Rejected OT Hrs'].concat(
+      Object.keys(map).map(function (n) { return [n, map[n].days, map[n].lates, map[n].reg.toFixed(2), map[n].approvedOt.toFixed(2), map[n].unapprovedOt.toFixed(2)].join(','); })
     );
     downloadCsv(rows, `payroll_summary_${filterMonth || 'all'}.csv`);
   }
@@ -96,6 +99,7 @@ export default function AdminTab() {
         el('div', { className: 'text-[11px] font-medium text-slate-500' }, 'On Site Now')
       )
     ),
+    el(OtApprovalCard, { logs: logs, approverName: profile?.full_name || 'Admin', onRefresh: loadAll }),
     el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
       el('div', { className: 'flex justify-between items-center gap-2 flex-wrap' },
         el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
@@ -133,7 +137,9 @@ export default function AdminTab() {
               className: 'bg-amber-100 text-amber-800 text-[10px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1'
             }, el(CheckCircle2, { size: 12 }), ' Force Out') : el('div', { className: 'text-right font-mono' },
               el('div', { className: 'font-semibold' }, `${log.regular_hours}h`),
-              el('div', { className: 'text-blue-600 font-bold' }, `+${log.ot_hours}h OT`)
+              log.ot_hours > 0 && el('div', { className: `font-bold text-[11px] ${log.ot_status === 'Approved' ? 'text-emerald-600' : log.ot_status === 'Rejected' ? 'text-rose-500 line-through' : 'text-amber-600'}` },
+                `+${log.ot_hours}h (${log.ot_status})`
+              )
             )
           );
         })
