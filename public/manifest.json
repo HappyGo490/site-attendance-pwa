@@ -1,0 +1,15 @@
+{
+  "name": "SiteCheck Attendance",
+  "short_name": "SiteCheck",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
