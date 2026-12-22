@@ -1,5 +1,6 @@
 import React from 'react';
 import { supabase } from './supabase';
+import PrivateImg from './PrivateImg';
 import { Download, ClipboardList, CheckCircle2, Trash2 } from 'lucide-react';
 
 const el = React.createElement;
@@ -82,9 +83,7 @@ export default function AttendanceLogCard({ logs, sites, filterMonth, setFilterM
       logs.map(function (log) {
         return el('div', { key: log.id, className: 'py-2.5 flex items-center justify-between text-xs gap-2' },
           el('div', { className: 'flex items-center gap-2' },
-            el('a', { href: log.in_selfie_url, target: '_blank', rel: 'noreferrer' },
-              el('img', { src: log.in_selfie_url, alt: 'In', className: 'w-10 h-10 rounded-xl object-cover border border-slate-700' })
-            ),
+            el(PrivateImg, { pathOrUrl: log.in_selfie_url, alt: 'In', clickable: true, className: 'w-10 h-10 rounded-xl object-cover border border-slate-700' }),
             el('div', null,
               el('div', { className: 'font-bold text-slate-200' }, log.profiles?.full_name, ' ',
                 el('span', { className: `ml-1 px-1.5 py-0.5 rounded text-[10px] ${log.status === 'Late' ? 'bg-amber-500/20 text-amber-300' : log.status === 'Off-Shift' ? 'bg-purple-500/20 text-purple-300' : 'bg-emerald-500/20 text-emerald-300'}` }, log.status)
