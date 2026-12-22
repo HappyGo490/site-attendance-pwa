@@ -36,18 +36,13 @@ export default function AdminTab({ profile }) {
 
     const netWorkMins = Math.max(0, (outDate - inDate) / 60000 - (log.profiles?.break_minutes || 60));
     await supabase.from('attendance_logs').update({
-      clock_out: outDate.toISOString(),
-      regular_hours: +(netWorkMins / 60).toFixed(2),
-      ot_hours: 0,
-      ot_status: 'None'
+      clock_out: outDate.toISOString(), regular_hours: +(netWorkMins / 60).toFixed(2), ot_hours: 0, ot_status: 'None'
     }).eq('id', log.id);
     loadAll();
   }
 
   const filteredLogs = logs.filter(function (l) {
-    const matchMonth = !filterMonth || l.clock_in.slice(0, 7) === filterMonth;
-    const matchSite = !filterSite || l.site_id === filterSite;
-    return matchMonth && matchSite;
+    return (!filterMonth || l.clock_in.slice(0, 7) === filterMonth) && (!filterSite || l.site_id === filterSite);
   });
 
   function downloadCsv(rows, filename) {
@@ -86,58 +81,58 @@ export default function AdminTab({ profile }) {
 
   return el('div', { className: 'space-y-5' },
     el('div', { className: 'grid grid-cols-3 gap-2.5' },
-      el('div', { className: 'bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
-        el('div', { className: 'text-xl font-extrabold text-slate-900' }, employees.length),
-        el('div', { className: 'text-[11px] font-medium text-slate-500' }, 'Staff')
+      el('div', { className: 'bg-slate-900 p-3.5 rounded-2xl border border-slate-800 text-center' },
+        el('div', { className: 'text-xl font-extrabold text-white' }, employees.length),
+        el('div', { className: 'text-[11px] font-medium text-slate-400' }, 'Staff')
       ),
-      el('div', { className: 'bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
-        el('div', { className: 'text-xl font-extrabold text-blue-600' }, sites.length),
-        el('div', { className: 'text-[11px] font-medium text-slate-500' }, 'Active Sites')
+      el('div', { className: 'bg-slate-900 p-3.5 rounded-2xl border border-slate-800 text-center' },
+        el('div', { className: 'text-xl font-extrabold text-cyan-400' }, sites.length),
+        el('div', { className: 'text-[11px] font-medium text-slate-400' }, 'Active Sites')
       ),
-      el('div', { className: 'bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/80 text-center' },
-        el('div', { className: 'text-xl font-extrabold text-emerald-600' }, logs.filter(l => !l.clock_out).length),
-        el('div', { className: 'text-[11px] font-medium text-slate-500' }, 'On Site Now')
+      el('div', { className: 'bg-slate-900 p-3.5 rounded-2xl border border-slate-800 text-center' },
+        el('div', { className: 'text-xl font-extrabold text-emerald-400' }, logs.filter(l => !l.clock_out).length),
+        el('div', { className: 'text-[11px] font-medium text-slate-400' }, 'On Site Now')
       )
     ),
     el(OtApprovalCard, { logs: logs, approverName: profile?.full_name || 'Admin', onRefresh: loadAll }),
-    el('div', { className: 'bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3' },
+    el('div', { className: 'bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-3' },
       el('div', { className: 'flex justify-between items-center gap-2 flex-wrap' },
-        el('h2', { className: 'font-bold text-sm text-slate-900 flex items-center gap-1.5' },
-          el(ClipboardList, { size: 16, className: 'text-blue-600' }), ' Attendance Logs'
+        el('h2', { className: 'font-bold text-sm text-white flex items-center gap-1.5' },
+          el(ClipboardList, { size: 16, className: 'text-cyan-400' }), ' Attendance Logs'
         ),
         el('div', { className: 'flex gap-1.5' },
-          el('button', { onClick: exportDailyCsv, className: 'bg-slate-900 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl flex items-center gap-1' }, el(Download, { size: 12 }), ' Daily CSV'),
-          el('button', { onClick: exportPayrollSummaryCsv, className: 'bg-blue-600 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl flex items-center gap-1' }, el(Download, { size: 12 }), ' Payroll CSV')
+          el('button', { onClick: exportDailyCsv, className: 'bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl flex items-center gap-1 border border-slate-700' }, el(Download, { size: 12 }), ' Daily CSV'),
+          el('button', { onClick: exportPayrollSummaryCsv, className: 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1' }, el(Download, { size: 12 }), ' Payroll CSV')
         )
       ),
       el('div', { className: 'grid grid-cols-2 gap-2 text-xs' },
-        el('input', { type: 'month', value: filterMonth, onChange: function (e) { setFilterMonth(e.target.value); }, className: 'bg-slate-50 border border-slate-200 rounded-lg p-2' }),
-        el('select', { value: filterSite, onChange: function (e) { setFilterSite(e.target.value); }, className: 'bg-slate-50 border border-slate-200 rounded-lg p-2' },
+        el('input', { type: 'month', value: filterMonth, onChange: function (e) { setFilterMonth(e.target.value); }, className: 'bg-slate-950 border border-slate-800 text-slate-200 rounded-lg p-2' }),
+        el('select', { value: filterSite, onChange: function (e) { setFilterSite(e.target.value); }, className: 'bg-slate-950 border border-slate-800 text-slate-200 rounded-lg p-2' },
           el('option', { value: '' }, 'All Sites'),
           sites.map(function (s) { return el('option', { key: s.id, value: s.id }, s.name); })
         )
       ),
-      el('div', { className: 'divide-y divide-slate-100 max-h-80 overflow-y-auto' },
-        filteredLogs.length === 0 && el('p', { className: 'text-xs text-slate-400 py-4 text-center' }, 'No matching records.'),
+      el('div', { className: 'divide-y divide-slate-800 max-h-80 overflow-y-auto' },
+        filteredLogs.length === 0 && el('p', { className: 'text-xs text-slate-500 py-4 text-center' }, 'No matching records.'),
         filteredLogs.map(function (log) {
           return el('div', { key: log.id, className: 'py-2.5 flex items-center justify-between text-xs gap-2' },
             el('div', { className: 'flex items-center gap-2' },
               el('a', { href: log.in_selfie_url, target: '_blank', rel: 'noreferrer' },
-                el('img', { src: log.in_selfie_url, alt: 'In', className: 'w-10 h-10 rounded-xl object-cover border' })
+                el('img', { src: log.in_selfie_url, alt: 'In', className: 'w-10 h-10 rounded-xl object-cover border border-slate-700' })
               ),
               el('div', null,
-                el('div', { className: 'font-bold text-slate-800' }, log.profiles?.full_name, ' ',
-                  el('span', { className: `ml-1 px-1.5 py-0.5 rounded text-[10px] ${log.status === 'Late' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}` }, log.status)
+                el('div', { className: 'font-bold text-slate-200' }, log.profiles?.full_name, ' ',
+                  el('span', { className: `ml-1 px-1.5 py-0.5 rounded text-[10px] ${log.status === 'Late' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}` }, log.status)
                 ),
-                el('div', { className: 'text-slate-500 text-[11px]' }, `${log.sites?.name || ''} • ${new Date(log.clock_in).toLocaleDateString('en-SG')} ${new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
+                el('div', { className: 'text-slate-400 text-[11px]' }, `${log.sites?.name || ''} • ${new Date(log.clock_in).toLocaleDateString('en-SG')} ${new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
               )
             ),
             !log.clock_out ? el('button', {
               onClick: function () { forceClockOut(log); },
-              className: 'bg-amber-100 text-amber-800 text-[10px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1'
+              className: 'bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1'
             }, el(CheckCircle2, { size: 12 }), ' Force Out') : el('div', { className: 'text-right font-mono' },
-              el('div', { className: 'font-semibold' }, `${log.regular_hours}h`),
-              log.ot_hours > 0 && el('div', { className: `font-bold text-[11px] ${log.ot_status === 'Approved' ? 'text-emerald-600' : log.ot_status === 'Rejected' ? 'text-rose-500 line-through' : 'text-amber-600'}` },
+              el('div', { className: 'font-semibold text-slate-200' }, `${log.regular_hours}h`),
+              log.ot_hours > 0 && el('div', { className: `font-bold text-[11px] ${log.ot_status === 'Approved' ? 'text-emerald-400' : log.ot_status === 'Rejected' ? 'text-rose-400 line-through' : 'text-amber-400'}` },
                 `+${log.ot_hours}h (${log.ot_status})`
               )
             )
